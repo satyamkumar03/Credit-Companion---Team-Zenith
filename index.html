@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Credit Companion — Understand your business credit</title>
+  <meta name="description" content="Credit Companion analyzes your transaction history and turns financial behavior into simple, actionable insights." />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <!-- Third-party libraries (CDN, no build step) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Free AI (no API key, no server — user-pays model). Falls back to local engine if unavailable. -->
+  <script src="https://js.puter.com/v2/"></script>
+</head>
+<body>
+  <!-- ============ LANDING PAGE ============ -->
+  <section id="landing" class="landing">
+    <header class="landing-nav">
+      <div class="brand">
+        <span class="brand-mark">CC</span>
+        <span class="brand-name">Credit Companion</span>
+      </div>
+      <nav class="landing-links">
+        <button class="btn btn-ghost" data-action="view-demo">View Demo</button>
+        <button class="btn btn-primary" data-action="start-analyze">Analyze My Transactions</button>
+      </nav>
+    </header>
+
+    <div class="hero">
+      <div class="hero-copy">
+        <div class="pill">AI-powered financial assistant</div>
+        <h1>Understand your business credit.<br /><span>Improve your financial future.</span></h1>
+        <p class="lede">Credit Companion analyzes your transaction history and turns financial behavior into simple, actionable insights.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary btn-lg" data-action="start-analyze">Analyze My Transactions</button>
+          <button class="btn btn-outline btn-lg" data-action="view-demo">View Demo</button>
+        </div>
+        <p class="disclaimer-inline">Educational estimate only — not an official credit bureau score.</p>
+      </div>
+      <div class="hero-visual">
+        <div class="score-preview">
+          <div class="ring ring-lg" style="--val:72;--ring:#4f46e5">
+            <div class="ring-center"><strong>72</strong><small>/ 100</small></div>
+          </div>
+          <p class="score-status good">Good · +6 vs last month</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="benefits">
+      <div class="benefit-card">
+        <div class="benefit-icon indigo">◉</div>
+        <h3>Understand Your Credit</h3>
+        <p>See a clear 0–100 Credit Health Score built from your real transaction behavior.</p>
+      </div>
+      <div class="benefit-card">
+        <div class="benefit-icon amber">⚠</div>
+        <h3>Find Financial Risks</h3>
+        <p>Spot low-balance periods, expense spikes and debt pressure before lenders do.</p>
+      </div>
+      <div class="benefit-card">
+        <div class="benefit-icon green">✔</div>
+        <h3>Get Personalized Actions</h3>
+        <p>Receive a prioritized 30-day action plan tailored to your business data.</p>
+      </div>
+    </div>
+
+    <footer class="landing-foot">
+      <p>Credit Companion provides educational estimates and financial insights based on transaction behavior. It does not provide an official credit score, lending decision, or financial guarantee.</p>
+    </footer>
+  </section>
+
+  <!-- ============ UPLOAD PAGE ============ -->
+  <section id="upload" class="upload hidden">
+    <header class="upload-head">
+      <div class="brand" data-action="go-landing">
+        <span class="brand-mark">CC</span>
+        <span class="brand-name">Credit Companion</span>
+      </div>
+      <button class="btn btn-ghost" data-action="go-landing">← Back</button>
+    </header>
+
+    <div class="upload-wrap">
+      <h2>Upload your transaction data</h2>
+      <p class="muted">We support CSV and Excel (.xlsx). Everything is processed locally in your browser — your data never leaves your device.</p>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload transaction file">
+        <div class="dz-icon">⬆</div>
+        <p><strong>Drag &amp; drop</strong> your file here, or <span class="link">browse</span></p>
+        <small>Accepted columns: Date, Description, Transaction Type, Category, Amount, Balance, Merchant, Income/Expense</small>
+        <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" hidden />
+      </div>
+
+      <div class="upload-actions">
+        <button class="btn btn-outline" data-action="use-demo">Use Demo Data</button>
+        <a class="link-btn" data-action="download-template">Download CSV template</a>
+      </div>
+
+      <div id="uploadError" class="alert alert-error hidden"></div>
+
+      <div id="uploadSummary" class="upload-summary hidden">
+        <h3>Data loaded</h3>
+        <div class="summary-grid">
+          <div class="summary-item"><span class="s-label">Transactions</span><span class="s-val" id="sumCount">—</span></div>
+          <div class="summary-item"><span class="s-label">Date range</span><span class="s-val" id="sumRange">—</span></div>
+          <div class="summary-item"><span class="s-label">Total income</span><span class="s-val pos" id="sumIncome">—</span></div>
+          <div class="summary-item"><span class="s-label">Total expenses</span><span class="s-val neg" id="sumExpense">—</span></div>
+          <div class="summary-item"><span class="s-label">Avg monthly cash flow</span><span class="s-val" id="sumCashflow">—</span></div>
+          <div class="summary-item"><span class="s-label">Current balance</span><span class="s-val" id="sumBalance">—</span></div>
+        </div>
+        <button class="btn btn-primary btn-lg" data-action="analyze">Analyze My Creditworthiness</button>
+      </div>
+
+      <div class="privacy-note">
+        🔒 Your financial data is used to generate personalized insights. Do not upload sensitive information (account numbers, card numbers, passwords) that is not required for analysis.
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD APP ============ -->
+  <section id="app" class="app hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand sidebar-brand">
+        <span class="brand-mark">CC</span>
+        <span class="brand-name">Credit Companion</span>
+      </div>
+      <nav class="side-nav">
+        <button class="nav-item active" data-view="overview"><span>▤</span> Overview</button>
+        <button class="nav-item" data-view="credit"><span>◉</span> Credit Health</button>
+        <button class="nav-item" data-view="cashflow"><span>≈</span> Cash Flow</button>
+        <button class="nav-item" data-view="transactions"><span>≣</span> Transaction Analysis</button>
+        <button class="nav-item" data-view="risks"><span>⚠</span> Risk Factors</button>
+        <button class="nav-item" data-view="recommendations"><span>✔</span> Recommendations</button>
+        <button class="nav-item" data-view="reports"><span>▦</span> Reports</button>
+        <button class="nav-item" data-view="settings"><span>⚙</span> Settings</button>
+      </nav>
+      <div class="side-foot">
+        <button class="btn btn-ghost btn-sm" data-action="go-upload">↺ New upload</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="hamburger" data-action="toggle-sidebar" aria-label="Menu">☰</button>
+        <div class="biz">
+          <strong id="bizName">Sharma Retail Store</strong>
+          <span class="muted" id="bizMeta">—</span>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" title="Notifications" data-action="notifications">🔔<span class="badge" id="notifBadge">0</span></button>
+          <div class="avatar" title="Profile">S</div>
+        </div>
+      </header>
+
+      <div class="content" id="content">
+        <!-- Views injected by JS -->
+      </div>
+
+      <p class="foot-disclaimer">Credit Companion provides educational estimates based on transaction behavior. It is not an official credit score, lending decision, or financial guarantee.</p>
+    </div>
+
+    <!-- Mobile bottom nav -->
+    <nav class="bottom-nav">
+      <button class="bn-item active" data-view="overview"><span>▤</span>Overview</button>
+      <button class="bn-item" data-view="credit"><span>◉</span>Credit</button>
+      <button class="bn-item" data-view="cashflow"><span>≈</span>Cash</button>
+      <button class="bn-item" data-view="risks"><span>⚠</span>Risks</button>
+      <button class="bn-item" data-view="recommendations"><span>✔</span>Actions</button>
+    </nav>
+  </section>
+
+  <!-- Toast / loading overlay -->
+  <div id="overlay" class="overlay hidden"><div class="spinner"></div><p id="overlayMsg">Analyzing…</p></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- App scripts (order matters) -->
+  <script src="assets/js/demo-data.js"></script>
+  <script src="assets/js/scoring.js"></script>
+  <script src="assets/js/ai.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
